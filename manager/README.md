@@ -9,6 +9,23 @@ a "Starting <app>" splash; all apps share the runtime.
 - `xdgshim/`: the Wayland proxy between ATL and LG's compositor (its own README).
 - `../native/`: the TV helpers (atlvdec, atlcbe, atlfix32, atlimg, atlglprobe).
 
+## Developer Mode renewal (experimental)
+
+In the manager's PIN-protected page, select **Enable weekly**, then **Test now**.
+The test works even with the schedule off. It can switch the TV to Developer Mode,
+so check **Remain Session** there against the previous value. If it has not increased,
+press **EXTEND** while the session is still active. Reopen ATL if the page disconnected.
+
+The manager service uses a persistent webOS Activity and private DB8 state on the TV.
+It checks every six hours when available, even with the manager closed, and requests
+an extension once a week via LG's Developer Mode app. An offline check or a refused
+launch retries on a later check. No Mac, LG credentials or external scheduler are required.
+**Disable weekly** stops further automatic requests.
+
+A successful launch only means webOS accepted the request. Check the timer periodically,
+especially after a firmware change. If the last background check stays stale while the TV
+is in use, disable and re-enable the schedule. An expired session cannot be renewed this way.
+
 ## Manager source
 
 `build/manager/nrmgr.py` handles the web server, app lifecycle and webOS services. The adjacent modules own these tasks.

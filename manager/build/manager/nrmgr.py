@@ -2561,6 +2561,43 @@ def session_token():
 
 
 
+# Only the logged-in page may change renewal. The JS service redeems one
+# action-specific ticket over loopback while luna-send-pub is pending.
+_renew_lock = threading.Lock()
+_renew_pending = {}
+
+
+def redeem_renewal(action, ticket):
+    with _renew_lock:
+        return bool(action and ticket and _renew_pending.pop(ticket, None) == action)
+
+
+def renewal(action):
+    if action not in ("status", "on", "off", "now"):
+        return {"ok": False, "reason": "action"}
+    ticket = secrets.token_hex(24)
+    with _renew_lock:
+        _renew_pending[ticket] = action
+    try:
+        raw = lunapub("luna://%s.service/renewal" % MANAGER_ID,
+                      {"action": action, "ticket": ticket}, wait_ms=26000, timeout=28)
+    finally:
+        with _renew_lock:
+            _renew_pending.pop(ticket, None)
+    for line in raw.splitlines():
+        try:
+            reply = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(reply, dict) or "returnValue" not in reply:
+            continue
+        if reply["returnValue"] is True:
+            fields = ("enabled", "result", "scheduleError", "lastCheck", "lastAttempt", "lastSent", "next")
+            return dict({key: reply.get(key) for key in fields}, ok=True)
+        return {"ok": False, "reason": reply.get("reason", "service")}
+    return {"ok": False, "reason": "service"}
+
+
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -2627,6 +2664,10 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         path = urllib.parse.urlparse(self.path)
         n = int(self.headers.get("Content-Length") or 0)
+        if path.path == "/internal/renewal":
+            valid = (self.client_address[0] == "127.0.0.1" and
+                     redeem_renewal(self.headers.get("X-ATL-Action"), self.headers.get("X-ATL-Ticket")))
+            return self.send(204 if valid else 403, "", "text/plain")
         if path.path == "/pin":
             body = self.rfile.read(min(n, 1000)).decode(errors="replace")
             result, left = pin_attempt(urllib.parse.parse_qs(body).get("pin", [""])[0])
@@ -2664,6 +2705,9 @@ class H(http.server.BaseHTTPRequestHandler):
                 body = json.loads(self.rfile.read(min(n, 10000)) or b"{}")
             except ValueError:
                 body = {}
+            if path.path == "/api/renewal":
+                action = body.get("action") if isinstance(body, dict) else None
+                return self.send(200, json.dumps(renewal(action)), "application/json")
             if path.path == "/api/url":
                 ok, msg = work(from_url, str(body.get("url", "")).strip())
                 if msg == WEB_PAGE:

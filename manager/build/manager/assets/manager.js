@@ -5,6 +5,42 @@ function msg(t,c){const m=$('msg');m.textContent=t||'';m.className='msg '+(c||''
 function prog(on,t){$('prog').className='prog'+(on?' on':'');if(t)$('pt').textContent=t;busy=on;theirs=false;$('go').disabled=on}
 async function api(u,body,h){const r=await fetch(u,{method:'POST',body:body,headers:h||{'Content-Type':'application/json'}});
  if(r.status==403){location.reload();return {ok:false,msg:'PIN needed'}}return r.json()}
+async function renewal(action){
+ const toggle=$('renewToggle'),test=$('renewTest'),refresh=$('renewRefresh'),state=$('renewState'),times=$('renewTimes'),result=$('renewResult');
+ if(refresh.disabled)return;
+ if(action==='now'&&!confirm('This may switch the TV to Developer Mode. Check Remain Session there, then reopen ATL if needed. Continue?'))return;
+ toggle.disabled=test.disabled=refresh.disabled=true;
+ result.textContent='Working...';
+ result.className='msg';
+ const date=t=>t?new Date(t).toLocaleString():'never';
+ const errors={storage:'Could not read the schedule.',save:'Could not save the schedule.',schedule:'webOS refused the schedule.',
+  cancel:'Renewal is off. webOS could not remove the idle task.',busy:'Another request is running.',auth:'Manager authorisation failed.'};
+ try{
+  const j=await api('/api/renewal',JSON.stringify({action}));
+  if(!j.ok)throw new Error(errors[j.reason]||'Renewal service unavailable.');
+  state.textContent=j.enabled?'Weekly requests enabled':'Weekly requests off';
+  toggle.textContent=j.enabled?'Disable weekly':'Enable weekly';
+  toggle.onclick=()=>renewal(j.enabled?'off':'on');
+  times.textContent='Last background check: '+date(j.lastCheck)+' · Last request sent: '+date(j.lastSent)+
+   (j.enabled?' · Next request: '+(j.next?'due from '+date(j.next):'at the next check'):'');
+  const reports={sent:'Request sent. Verify the timer on the TV.',offline:'TV offline.',network:'Could not check the connection.',rejected:'Could not open Developer Mode.'};
+  result.textContent=j.result?date(j.lastAttempt)+' — '+reports[j.result]+(j.enabled&&j.result!=='sent'?' Will retry.':''):'No request yet.';
+  if(j.result&&j.result!=='sent')result.className='msg err';
+  if(j.scheduleError){
+   state.textContent='Schedule restart failed. Disable and re-enable weekly requests.';
+   result.className='msg err';
+  }
+  toggle.disabled=test.disabled=false;
+ }catch(e){
+  state.textContent='Schedule unknown';
+  times.textContent='';
+  result.className='msg err';
+  result.textContent=(e instanceof TypeError?LOST:e.message)+' Refresh to check the schedule.';
+ }finally{refresh.disabled=false}
+}
+$('renewTest').onclick=()=>renewal('now');
+$('renewRefresh').onclick=()=>renewal('status');
+renewal('status');
 async function run(u,body,h,label){if(busy)return;msg('');prog(true,label);try{const j=await api(u,body,h);msg(j.msg,j.ok?'ok':'err')}
  catch(e){msg(LOST,'err')}prog(false);refresh()}
 async function fromLink(u){if(busy)return;msg('');prog(true,'Downloading and installing...');try{const j=await api('/api/url',JSON.stringify({url:u}));msg(j.msg,j.ok?'ok':'err');

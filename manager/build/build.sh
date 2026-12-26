@@ -266,6 +266,7 @@ python3 "$Z/mklicenses.py" --root "$TOP" --stage "$S/licenses" --variant nonroot
 # uninstall cleanup (nrmgr.py): the manager's marker service in this package, the helper as bin/clean.ipk
 SV=$W/services/io.github.sarahahzub.webosatl.service; mkdir -p "$SV"
 cp "$Z/manager/service/service.js" "$SV/service.js"
+cp "$Z/manager/service/renewal.js" "$SV/renewal.js"
 printf '{"name": "io.github.sarahahzub.webosatl.service", "main": "service.js"}\n' > "$SV/package.json"
 printf '{"id": "io.github.sarahahzub.webosatl.service", "description": "ATL WebOS uninstall marker", "services": [{"name": "io.github.sarahahzub.webosatl.service", "description": "ATL WebOS uninstall marker"}]}\n' > "$SV/services.json"
 python3 "$Z/mkhelper.py" "$S/bin"
