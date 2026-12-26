@@ -2,6 +2,10 @@
 
 Release notes: the section of a version is the text of its GitHub release.
 
+## 0.2.259
+
+- **Optional weekly Developer Mode requests.** Enable and test them from the ATL manager page. Your TV handles the schedule. Developer Mode may open during playback. Check its remaining session time to confirm LG extended it.
+
 ## 0.2.257
 
 - **Animations come to their end.** An animation that was reversed or moved while it ran stood still and kept the processor busy, and so did the one for the focused card in Android TV apps, which 0.2.256 started. They now run and stop as on Android. The card itself is not zoomed yet: ATL WebOS cannot scale views.

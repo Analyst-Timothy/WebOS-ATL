@@ -11,6 +11,15 @@
 <div class=msg id=msg></div></div>
 <div class="card gen" id=gen><div class=head onclick="$('gen').classList.toggle('open')"><div class=txt><h2 style="margin:0">General settings</h2></div><div class=chev id=genchev></div></div>
 <div class=more id=genbody></div><div class=msg id=gmsg></div></div>
+<div class=card><h2>Developer Mode renewal</h2>
+<div id=renewState aria-live=polite>Checking schedule...</div>
+<div class=hint id=renewTimes></div>
+<div class=msg id=renewResult role=status></div>
+<p class=hint>ATL can ask LG to extend the session every week. This may interrupt playback and open Developer Mode.
+Check Remain Session on the TV after testing. Only LG can confirm the extension.</p>
+<div class=btns><button id=renewToggle disabled>Enable weekly</button><button id=renewTest class=ghost disabled>Test now</button></div>
+<div class=foot><span class=hint>Checks every 6 hours when the TV is available.</span><button class="btn ghost" id=renewRefresh>Refresh</button></div>
+</div>
 <div class=card><h2>Installed apps</h2><div id=apps><div class=empty>Loading...</div></div>
 <div id=legacy></div>
 <div class=foot><span class=hint>Problem with an app? Make it happen, then tap Get report.</span><a class="btn ghost" href="/api/report?id=all">Report for all apps</a> <button class=bad onclick="rmAll()">Remove all apps</button></div>

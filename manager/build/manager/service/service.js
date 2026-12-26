@@ -8,6 +8,7 @@ var ID = 'io.github.sarahahzub.webosatl.service';
 var KIND = ID + '.alive:1';
 var HELPER = 'io.github.sarahahzub.webosatl.clean.service';
 var S = new Service(ID);
+require("./renewal")(S, ID);
 
 // On a cold start, a pending LS2 reply may leave no referenced Node handles.
 // An Activity Manager hold alone cannot prevent Node exiting in that gap.
